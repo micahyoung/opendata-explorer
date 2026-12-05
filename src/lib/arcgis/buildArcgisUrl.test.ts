@@ -51,6 +51,19 @@ describe("buildArcgisUrl", () => {
     expect(url.searchParams.has("inSR")).toBe(false);
   });
 
+  it("applies the dataset's base filter even when no where clause is requested", () => {
+    const dataset = { ...makeDataset(), baseWhere: "LEAID = '0803360'" };
+    const url = new URL(buildArcgisUrl(dataset, makeParams()));
+    expect(url.searchParams.get("where")).toBe("(LEAID = '0803360') AND (1=1)");
+  });
+
+  it("groups the caller's OR conditions beneath the dataset's base filter", () => {
+    const dataset = { ...makeDataset(), baseWhere: "LEAID = '0803360'" };
+    const params = makeParams({ where: "CATEGORY = 'X' OR CATEGORY = 'Y'" });
+    const url = new URL(buildArcgisUrl(dataset, params));
+    expect(url.searchParams.get("where")).toBe("(LEAID = '0803360') AND (CATEGORY = 'X' OR CATEGORY = 'Y')");
+  });
+
   it("still applies existing where/outFields/resultRecordCount behavior unchanged", () => {
     const url = new URL(buildArcgisUrl(makeDataset(), makeParams({ where: "CATEGORY = 'X'", resultRecordCount: 50 })));
     expect(url.searchParams.get("where")).toBe("CATEGORY = 'X'");

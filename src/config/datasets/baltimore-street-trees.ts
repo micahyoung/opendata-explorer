@@ -3,10 +3,10 @@ import { datasetDefinitionSchema, type DatasetDefinition } from "./datasets.sche
 const definition: DatasetDefinition = {
   backend: "arcgis",
   id: "baltimore-street-trees",
-  featureServerUrl: "https://gis.baltimorecity.gov/egis/rest/services/Foresty/Trees/FeatureServer/0",
-  name: "Baltimore Street Trees",
+  featureServerUrl: "https://services1.arcgis.com/UWYHeuuJISiGmgXx/arcgis/rest/services/TreeInventory12052017/FeatureServer/0",
+  name: "Baltimore Street Trees (2017 snapshot)",
   description:
-    "Baltimore Forestry Division's inventory of street trees and vacant planting sites, including species, condition, and neighborhood.",
+    "Baltimore Forestry Division's 2017 snapshot of street trees and vacant planting sites, including species and condition at the time of inventory.",
   mapColor: "#9c6b30",
   categoryField: "COMMON",
   fields: [
@@ -14,9 +14,7 @@ const definition: DatasetDefinition = {
     { name: "GENUS", type: "esriFieldTypeString", description: "Genus of the tree" },
     { name: "CONDITION", type: "esriFieldTypeString", description: "Tree condition, e.g. 'Good', 'Poor', 'Absent' (for vacant sites)", facetable: true },
     { name: "DBH", type: "esriFieldTypeDouble", description: "Diameter at breast height, in inches" },
-    { name: "Neighborhood", type: "esriFieldTypeString", description: "Baltimore neighborhood name, e.g. 'Cross Country'", facetable: true },
     { name: "Street", type: "esriFieldTypeString", description: "Street the tree is on" },
-    { name: "PLANTINGSTATUS", type: "esriFieldTypeString", description: "Planting status of the site" },
   ],
   exemplars: [
     {
@@ -24,8 +22,8 @@ const definition: DatasetDefinition = {
       query: { where: "CONDITION = 'Poor'" },
     },
     {
-      question: "American elms in the Cross Country neighborhood of Baltimore",
-      query: { where: "COMMON = 'elm, American' AND Neighborhood = 'Cross Country'" },
+      question: "American elms in Baltimore",
+      query: { where: "COMMON = 'elm, American'" },
     },
     {
       question: "Vacant tree planting sites in Baltimore",

@@ -1,6 +1,10 @@
 import { SOCRATA_DOMAIN } from "../constants";
 import { datasetDefinitionSchema, type DatasetDefinition } from "./datasets.schema";
 
+// NYC stores created_date as local wall time, not as a UTC timestamp.
+const localNow = "to_floating_timestamp(get_utc_date(), 'America/New_York')";
+const recent = (days: number) => `created_date >= ${localNow} - 'P${days}D'::interval`;
+
 const definition: DatasetDefinition = {
   backend: "socrata",
   id: "nyc-311-service-requests",
@@ -8,7 +12,7 @@ const definition: DatasetDefinition = {
   domain: SOCRATA_DOMAIN,
   name: "NYC 311 Service Requests",
   description:
-    "NYC 311 service requests from 2010 to present. Complaints and requests made by residents to city agencies, including type, location, and status.",
+    "NYC 311 service requests from 2020 to present. Complaints and requests made by residents to city agencies, including type, location, and status.",
   geo: { mode: "native", field: "location" },
   mapColor: "#d65a1f",
   categoryField: "complaint_type",
@@ -31,57 +35,58 @@ const definition: DatasetDefinition = {
     {
       question: "Show me noise complaints in Queens this month",
       soql: {
-        where: "complaint_type like '%Noise%' AND borough = 'QUEENS' AND created_date > '2026-06-01T00:00:00'",
+        where: `created_date >= date_trunc_ym(${localNow}) AND complaint_type LIKE 'Noise%' AND borough = 'QUEENS'`,
         order: "created_date DESC",
-        limit: 1000,
+        limit: 100,
       },
     },
     {
-      question: "Show me all open 311 requests in NYC",
+      question: "Show me open 311 requests filed in NYC in the past week",
       soql: {
-        where: "status = 'Open'",
+        where: `${recent(7)} AND status = 'Open'`,
         order: "created_date DESC",
-        limit: 1000,
+        limit: 100,
       },
     },
     {
-      question: "Illegal parking complaints in Brooklyn",
+      question: "Illegal parking complaints in Brooklyn in the past week",
       soql: {
-        where: "complaint_type = 'Illegal Parking' AND borough = 'BROOKLYN'",
+        where: `${recent(7)} AND complaint_type = 'Illegal Parking' AND borough = 'BROOKLYN'`,
         order: "created_date DESC",
-        limit: 1000,
+        limit: 100,
       },
     },
     {
-      question: "Rat sightings reported in the Bronx",
+      question: "Rat sightings reported in the Bronx in the past week",
       soql: {
-        where: "complaint_type = 'Rodent' AND borough = 'BRONX'",
+        where: `${recent(7)} AND complaint_type = 'Rodent' AND borough = 'BRONX' AND descriptor = 'Rat Sighting'`,
         order: "created_date DESC",
-        limit: 1000,
+        limit: 100,
       },
     },
     {
-      question: "Noise complaints near Times Square in NYC",
+      question: "Noise complaints near Times Square in NYC in the past week",
       soql: {
-        where: "complaint_type like '%Noise%' AND within_circle(location, 40.7580, -73.9855, 800)",
+        where: `${recent(7)} AND complaint_type LIKE 'Noise%' AND incident_zip IN ('10018', '10019', '10036') AND within_circle(location, 40.7580, -73.9855, 800)`,
         order: "created_date DESC",
-        limit: 1000,
+        limit: 100,
       },
     },
     {
-      question: "Which NYC agencies have gotten even one noise complaint?",
+      question: "Show recent NYC noise complaints and their responding agencies",
       soql: {
-        where: "complaint_type like '%Noise%'",
+        select: "unique_key, created_date, complaint_type, agency",
+        where: `${recent(7)} AND complaint_type LIKE 'Noise%'`,
         order: "created_date DESC",
-        limit: 1000,
+        limit: 100,
       },
     },
     {
-      question: "Pothole complaints in Queens",
+      question: "Street pothole complaints in Queens in the past 30 days",
       soql: {
-        where: "borough = 'QUEENS' AND (complaint_type like '%Pothole%' OR descriptor like '%Pothole%')",
+        where: `${recent(30)} AND borough = 'QUEENS' AND complaint_type = 'Street Condition' AND descriptor = 'Pothole'`,
         order: "created_date DESC",
-        limit: 1000,
+        limit: 25,
       },
     },
   ],

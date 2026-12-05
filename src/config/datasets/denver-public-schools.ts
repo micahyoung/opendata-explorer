@@ -3,20 +3,21 @@ import { datasetDefinitionSchema, type DatasetDefinition } from "./datasets.sche
 const definition: DatasetDefinition = {
   backend: "arcgis",
   id: "denver-public-schools",
-  featureServerUrl: "https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_EDU_PUBLICSCHOOLS_P/FeatureServer/258",
+  featureServerUrl: "https://services1.arcgis.com/Ua5sjt3LWTPigjyD/arcgis/rest/services/School_Characteristics_Current/FeatureServer/1",
+  baseWhere: "LEAID = '0803360'",
   name: "Denver Public Schools",
   description:
-    "Locations of Denver's public schools for the current school year, including both district-run and charter schools within Denver County 1 (DPS).",
+    "District-run and charter schools in Denver Public Schools (Denver County 1) from the latest published NCES Common Core of Data.",
   mapColor: "#c98a1f",
   categoryField: "SCHOOL_LEVEL",
   fields: [
-    { name: "SCHOOL_NAME", type: "esriFieldTypeString", description: "Name of the school" },
-    { name: "SCHOOL_TYPE", type: "esriFieldTypeString", description: "'District' (traditional DPS-run) or 'Charter'", facetable: true },
+    { name: "SCH_NAME", type: "esriFieldTypeString", description: "Name of the school" },
+    { name: "CHARTER_TEXT", type: "esriFieldTypeString", description: "Charter designation: 'Yes' or 'No'", facetable: true },
     { name: "SCHOOL_LEVEL", type: "esriFieldTypeString", description: "School level, e.g. 'Elementary', 'Middle', 'High'", facetable: true },
-    { name: "GRADE_LEVELS", type: "esriFieldTypeString", description: "Grade range served, e.g. '9-12', '6-8'" },
-    { name: "SCHOOL_DISTRICT", type: "esriFieldTypeString", description: "School district name, e.g. 'Denver County 1 (DPS)'", facetable: true },
-    { name: "ADDRESS_LINE1", type: "esriFieldTypeString", description: "Street address of the school" },
-    { name: "ZIP", type: "esriFieldTypeString", description: "ZIP code of the school" },
+    { name: "GSLO", type: "esriFieldTypeString", description: "Lowest grade served, e.g. '09'" },
+    { name: "GSHI", type: "esriFieldTypeString", description: "Highest grade served, e.g. '12'" },
+    { name: "LSTREET1", type: "esriFieldTypeString", description: "Street address of the school" },
+    { name: "LZIP", type: "esriFieldTypeString", description: "ZIP code of the school" },
   ],
   exemplars: [
     {
@@ -25,15 +26,15 @@ const definition: DatasetDefinition = {
     },
     {
       question: "Charter schools in Denver",
-      query: { where: "SCHOOL_TYPE = 'Charter'" },
+      query: { where: "CHARTER_TEXT = 'Yes'" },
     },
     {
       question: "District-run middle schools in Denver",
-      query: { where: "SCHOOL_TYPE = 'District' AND SCHOOL_LEVEL = 'Middle'" },
+      query: { where: "CHARTER_TEXT = 'No' AND SCHOOL_LEVEL = 'Middle'" },
     },
     {
-      question: "Denver public schools serving grades 9-12",
-      query: { where: "GRADE_LEVELS = '9-12'" },
+      question: "Denver public schools with a grade span of 9–12",
+      query: { where: "GSLO = '09' AND GSHI = '12'" },
     },
     {
       question: "Denver public schools near downtown",

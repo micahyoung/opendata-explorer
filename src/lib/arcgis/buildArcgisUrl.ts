@@ -14,7 +14,8 @@ export function buildArcgisUrl(dataset: ArcgisDatasetDefinition, params: ArcgisQ
   const clampedRecordCount = Math.min(params.resultRecordCount ?? DEFAULT_LIMIT, ARCGIS_MAX_RECORD_COUNT);
 
   const url = new URL(`${dataset.featureServerUrl}/query`);
-  url.searchParams.set("where", params.where ?? "1=1");
+  const where = params.where ?? "1=1";
+  url.searchParams.set("where", dataset.baseWhere ? `(${dataset.baseWhere}) AND (${where})` : where);
   url.searchParams.set("outFields", params.outFields ?? "*");
   url.searchParams.set("f", "geojson");
   url.searchParams.set("outSR", "4326");

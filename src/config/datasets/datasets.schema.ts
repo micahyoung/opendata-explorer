@@ -96,6 +96,7 @@ const arcgisDatasetSchema = z
     backend: z.literal("arcgis"),
     ...baseDatasetShape,
     featureServerUrl: z.string().describe("Base ArcGIS FeatureServer layer URL, e.g. .../FeatureServer/0"),
+    baseWhere: z.string().min(1).optional().describe("Dataset-wide ArcGIS filter applied to every query"),
     exemplars: z.array(arcgisExemplarSchema).min(1),
   })
   .superRefine(requireCategoryField);

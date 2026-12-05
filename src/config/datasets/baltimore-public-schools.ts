@@ -41,8 +41,8 @@ const definition: DatasetDefinition = {
       query: {
         where: "1=1",
         minLat: 39.285,
-        maxLat: 39.295,
-        minLon: -76.62,
+        maxLat: 39.305,
+        minLon: -76.625,
         maxLon: -76.605,
       },
     },

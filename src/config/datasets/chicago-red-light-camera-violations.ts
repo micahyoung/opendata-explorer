@@ -1,5 +1,8 @@
 import { datasetDefinitionSchema, type DatasetDefinition } from "./datasets.schema";
 
+// The city withholds the most recent 14 days, so a current-month filter can be empty.
+const recent = "violation_date >= (to_floating_timestamp(get_utc_date(), 'America/Chicago') - 'P30D'::interval)";
+
 const definition: DatasetDefinition = {
   backend: "socrata",
   id: "chicago-red-light-camera-violations",
@@ -7,7 +10,7 @@ const definition: DatasetDefinition = {
   domain: "data.cityofchicago.org",
   name: "Chicago Red Light Camera Violations",
   description:
-    "Daily violation counts from Chicago's Red Light Camera Program cameras at signalized intersections. Each row is one camera-day count, not an individual violation record.",
+    "Daily violation counts from Chicago's Red Light Camera Program cameras at signalized intersections. Each row is one camera-day count, not an individual violation record. The city withholds the most recent 14 days.",
   geo: { mode: "native", field: "location" },
   mapColor: "#8c1f28",
   categoryField: "intersection",
@@ -23,51 +26,52 @@ const definition: DatasetDefinition = {
   ],
   exemplars: [
     {
-      question: "Red light camera violations at Ashland and Irving Park in Chicago",
+      question: "Red light camera counts at Ashland and Irving Park in the past 30 days",
       soql: {
-        where: "intersection = 'ASHLAND AND IRVING PARK'",
+        where: `${recent} AND intersection = 'ASHLAND AND IRVING PARK'`,
         order: "violation_date DESC",
-        limit: 1000,
+        limit: 50,
       },
     },
     {
-      question: "Red light camera violations in Chicago this month",
+      question: "Latest available red light camera counts in Chicago from the past 30 days",
       soql: {
-        where: "violation_date > '2026-06-01T00:00:00'",
+        where: recent,
         order: "violation_date DESC",
-        limit: 1000,
+        limit: 50,
       },
     },
     {
-      question: "Red light camera violations in the Chicago Loop",
+      question: "Red light camera counts in the Chicago Loop in the past 30 days",
       soql: {
-        where: "within_circle(location, 41.8836, -87.6270, 3000)",
+        where: `${recent} AND within_box(location, 41.8883, -87.6425, 41.8675, -87.6125)`,
         order: "violation_date DESC",
-        limit: 1000,
+        limit: 50,
       },
     },
     {
-      question: "Days with 20+ red light violations at a single Chicago intersection",
+      question: "Chicago cameras with at least 20 red light violations in one day in the past 30 days",
       soql: {
-        where: "violations > 20",
+        where: `${recent} AND violations >= 20`,
         order: "violation_date DESC",
-        limit: 1000,
+        limit: 50,
       },
     },
     {
-      question: "Red light camera violations on Irving Park Rd in Chicago",
+      question: "Red light camera counts on Irving Park Road in the past 30 days",
       soql: {
-        where: "intersection like '%IRVING PARK%'",
+        where: `${recent} AND intersection LIKE '%IRVING PARK%'`,
         order: "violation_date DESC",
-        limit: 1000,
+        limit: 50,
       },
     },
     {
-      question: "Which Chicago intersections had red light violations this month?",
+      question: "Map recent Chicago red light camera reports with at least one violation and show the intersection",
       soql: {
-        where: "violation_date > '2026-06-01T00:00:00' AND violations > 0",
+        select: "camera_id, intersection, violation_date, violations",
+        where: `${recent} AND violations > 0`,
         order: "violation_date DESC",
-        limit: 1000,
+        limit: 50,
       },
     },
   ],

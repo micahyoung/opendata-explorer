@@ -86,7 +86,7 @@ const definition: DatasetDefinition = {
       soql: {
         where: `${recent(30)} AND borough = 'QUEENS' AND complaint_type = 'Street Condition' AND descriptor = 'Pothole'`,
         order: "created_date DESC",
-        limit: 100,
+        limit: 25,
       },
     },
   ],

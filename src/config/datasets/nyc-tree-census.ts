@@ -28,10 +28,10 @@ const definition: DatasetDefinition = {
   ],
   exemplars: [
     {
-      question: "Show me trees in Brooklyn",
+      question: "Show me a sample of trees in Brooklyn",
       soql: {
         where: "boroname = 'Brooklyn'",
-        limit: 100,
+        limit: 25,
       },
     },
     {

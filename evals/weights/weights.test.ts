@@ -12,16 +12,11 @@ describe("manifest", () => {
   it("selects only the files a model loads", () => {
     const urls = (m: Parameters<typeof entriesFor>[1]) => entriesFor(manifest, m).map((e) => e.url);
     expect(urls("qwen-fp16").every((u) => u.includes("Qwen3.5") || u.includes("cdn.jsdelivr.net"))).toBe(true);
-    expect(urls("lfm3-q4f16").some((u) => u.includes("model_fp16"))).toBe(false);
-    expect(urls("lfm3-fp16").some((u) => u.includes("model_q4f16"))).toBe(false);
-    expect(urls("lfm3-q4f16").some((u) => u.endsWith("tokenizer.json"))).toBe(true);
-    expect(urls("lfm3-fp16").some((u) => u.endsWith("tokenizer.json"))).toBe(true);
+    expect(urls("qwen-fp16").some((u) => u.endsWith("tokenizer.json"))).toBe(true);
+    expect(urls("qwen-fp16").some((u) => u.endsWith(".wasm"))).toBe(true);
   });
 
   it("sizes match the documented weights", () => {
-    expect(bytes("lfm3-q4f16") / 1e9).toBeGreaterThan(1.0);
-    expect(bytes("lfm3-q4f16") / 1e9).toBeLessThan(1.3);
-    expect(bytes("lfm3-fp16") / 1e9).toBeGreaterThan(3.5);
     expect(bytes("qwen-fp16") / 1e9).toBeGreaterThan(5.4);
   });
 

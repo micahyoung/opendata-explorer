@@ -2,13 +2,10 @@ import { readFileSync } from "node:fs";
 import { defineConfig, mergeConfig } from "vitest/config";
 import { preview } from "@vitest/browser-preview";
 import viteConfig from "./vite.config.ts";
-import { selectModel } from "./evals/lfm3/config.ts";
 import { evalWeights } from "./evals/weights/node.ts";
 
-const selection = selectModel(process.env.VITE_EVAL_MODEL);
 const { packages } = JSON.parse(readFileSync(new URL("./package-lock.json", import.meta.url), "utf8"));
 const transformersVersion = packages["node_modules/@huggingface/transformers"].version;
-const reportSuffix = process.env.EVAL_SMOKE === "1" ? ".smoke" : "";
 
 /**
  * On-device model evals. They call the real engine, so they only run in a WebGPU browser: Vitest serves the tester page and you open
@@ -33,14 +30,12 @@ export default mergeConfig(
       ],
     },
     test: {
-      include: process.env.EVAL_SMOKE === "1" ? ["evals/lfm3Smoke.eval.ts"]
-        : selection === "qwen-fp16" ? ["evals/coverage.eval.ts", "evals/warmLoop.eval.ts", "evals/summaryAfterResult.eval.ts"]
-        : ["evals/coverage.eval.ts", "evals/warmLoop.eval.ts"],
+      include: ["evals/coverage.eval.ts", "evals/warmLoop.eval.ts", "evals/summaryAfterResult.eval.ts"],
       setupFiles: ["evals/setup.ts"],
       fileParallelism: false,
       testTimeout: Number(process.env.VITE_EVAL_TIMEOUT_MS ?? 360_000),
       hookTimeout: 900_000,
-      outputFile: { json: `evals/results/${selection}.transformers-${transformersVersion}${reportSuffix}.json` },
+      outputFile: { json: `evals/results/qwen-fp16.transformers-${transformersVersion}.json` },
       reporters: ["verbose", "json"],
       api: { host: "0.0.0.0", port: 5173, strictPort: true },
       browser: {

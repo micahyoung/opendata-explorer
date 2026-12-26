@@ -56,7 +56,7 @@ export function capResult(text: string, maxChars: number): string {
   return `${text.slice(0, maxChars)}\n[output truncated: ${text.length - maxChars} of ${text.length} characters omitted]`;
 }
 
-export function resultText(o: ToolResultOutput): string {
+function resultText(o: ToolResultOutput): string {
   switch (o.type) {
     case "text":
     case "error-text":

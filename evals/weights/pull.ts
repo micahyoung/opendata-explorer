@@ -1,7 +1,7 @@
 // Downloads the eval model weights into the gitignored evals/.weights directory (resumable; files already complete are skipped).
 //   npm run eval:weights                      the model selected by VITE_EVAL_MODEL (default qwen-fp16)
 //   npm run eval:weights -- all               every model (about 10 GB)
-//   npm run eval:weights -- lfm3-q4f16 --match tokenizer     only entries whose URL contains the text
+//   npm run eval:weights -- qwen-fp16 --match tokenizer     only entries whose URL contains the text
 import { createWriteStream, mkdirSync, renameSync, statSync } from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -9,7 +9,7 @@ import { pipeline } from "node:stream/promises";
 import { readManifest, WEIGHTS_DIR } from "./node.ts";
 import { entriesFor, relativePath, type EvalModel } from "./select.ts";
 
-const MODELS: EvalModel[] = ["qwen-fp16", "lfm3-q4f16", "lfm3-fp16"];
+const MODELS: EvalModel[] = ["qwen-fp16"];
 const args = process.argv.slice(2);
 const matchAt = args.indexOf("--match");
 const match = matchAt >= 0 ? args[matchAt + 1] : undefined;

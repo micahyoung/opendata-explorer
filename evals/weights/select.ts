@@ -1,5 +1,5 @@
 /** Pure helpers shared by the browser seeder and the Node tooling; nothing here touches the DOM or the file system. */
-export type EvalModel = "qwen-fp16" | "lfm3-q4f16" | "lfm3-fp16";
+export type EvalModel = "qwen-fp16";
 
 export interface WeightEntry {
   /** The exact URL transformers.js caches the file under (Cache API key). */

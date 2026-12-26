@@ -3,7 +3,7 @@ import type { LanguageModelPrompt } from "../src/lib/ai/localModel/aiTypes";
 import { lookupDatasetDetails } from "../src/lib/ai/tools";
 import { baltimoreResult } from "./fixtures/baltimoreRedLightCameras";
 import { camdenYardsGeocode, nyc311NoSuchColumn } from "./fixtures/toolResults";
-import { expectToolCall, gradeFetchById, gradeQueensNoiseRecovery, gradeResultCount, gradeRoute, type Grade, type Outcome } from "./grade";
+import { expectToolCall, gradeFetchById, gradeQueensNoiseRecovery, gradeRoute, type Grade, type Outcome } from "./grade";
 import { buildPrompt, type Turn } from "./prompt";
 
 /** One decision point: the messages the engine sees, one generation, and a structural grade of what came back. */
@@ -25,7 +25,7 @@ const near = (a: unknown, b: number) => typeof a === "number" && Math.abs(a - b)
 const BADLY_FILTERED = "complaint = 'Noise - Residential' AND borough = 'QUEENS'";
 
 /**
- * Six cases, each a different way the on-device agent loop breaks, each one generation. Kept few because a cold case is a prefill
+ * Five cases, each a different way the on-device agent loop breaks, each one generation. Kept few because a cold case is a prefill
  * of the whole system prompt; the grader is checked against every dataset exemplar in grade.test.ts instead of running them here.
  */
 export const cases: EvalCase[] = [
@@ -69,19 +69,6 @@ export const cases: EvalCase[] = [
         { tool: "fetchSocrataData", input: { datasetId: NYC, where: BADLY_FILTERED }, output: nyc311NoSuchColumn },
       ]),
     grade: (o) => gradeQueensNoiseRecovery(NYC, o),
-  },
-  {
-    // vision.md: Grounded Result Summaries. Recorded failure: on "All red light cameras in Baltimore" the model repeats the identical
-    // fetchArcGisData call until the step cap. Only system-prompt changes fixed it (dropping the "ONLY reply in this format" paragraph,
-    // or telling it a tool result means answer in text); text added to the user turn or the tool result did not.
-    // The history is the app's real flow, details first and then the fetch (the system prompt requires getDatasetDetails before any query).
-    id: "summary/answers in text after a successful fetch",
-    prompt: () =>
-      buildPrompt("All red light cameras in Baltimore", [
-        detailsTurn(BALTIMORE),
-        { tool: "fetchArcGisData", input: { datasetId: BALTIMORE }, output: { ...baltimoreResult, resultSetId: "call_2" } },
-      ]),
-    grade: (o) => gradeResultCount(baltimoreResult.featureCount, o),
   },
   {
     // The one-line view-changed note once sent the model reading an empty selection and re-running its own query.

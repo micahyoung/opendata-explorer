@@ -1,0 +1,114 @@
+[
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/preprocessor_config.json",
+    "bytes": 336,
+    "type": "text/plain; charset=utf-8",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/tokenizer_config.json",
+    "bytes": 10069,
+    "type": "text/plain; charset=utf-8",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/tokenizer.json",
+    "bytes": 19226111,
+    "type": "application/json; charset=utf-8",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/config.json",
+    "bytes": 2993,
+    "type": "text/plain; charset=utf-8",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/generation_config.json",
+    "bytes": 248,
+    "type": "text/plain; charset=utf-8",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/onnx/vision_encoder_fp16.onnx",
+    "bytes": 345836,
+    "type": "application/octet-stream",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/onnx/embed_tokens_fp16.onnx",
+    "bytes": 638,
+    "type": "application/octet-stream",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/onnx/decoder_model_merged_fp16.onnx",
+    "bytes": 600777,
+    "type": "application/octet-stream",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/onnx/vision_encoder_fp16.onnx_data",
+    "bytes": 667748352,
+    "type": "application/octet-stream",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/ort-wasm-simd-threaded.asyncify.mjs",
+    "bytes": 53057,
+    "type": "application/javascript; charset=utf-8",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/ort-wasm-simd-threaded.asyncify.wasm",
+    "bytes": 26861777,
+    "type": "application/wasm",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/onnx/embed_tokens_fp16.onnx_data",
+    "bytes": 1017118720,
+    "type": "application/octet-stream",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/onnx/decoder_model_merged_fp16.onnx_data_1",
+    "bytes": 1672204288,
+    "type": "application/octet-stream",
+    "models": [
+      "qwen-fp16"
+    ]
+  },
+  {
+    "url": "https://huggingface.co/onnx-community/Qwen3.5-2B-ONNX-OPT/resolve/main/onnx/decoder_model_merged_fp16.onnx_data",
+    "bytes": 2091646976,
+    "type": "application/octet-stream",
+    "models": [
+      "qwen-fp16"
+    ]
+  }
+]

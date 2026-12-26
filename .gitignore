@@ -29,3 +29,6 @@ dist-ssr
 
 # on-device eval output
 evals/results/
+
+# on-device eval model weights (multi-GB; `npm run eval:weights`, seeded into the browser cache by the eval bootstrap)
+evals/.weights/

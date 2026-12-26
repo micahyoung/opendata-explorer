@@ -75,13 +75,23 @@ npm run eval      # on-device model evals; needs a WebGPU browser pointed at it 
 
 ### Evaluating the on-device model
 
-`npm run eval` runs the cases in `evals/*.eval.ts` against the real on-device model, so they need a WebGPU browser with the model cached; they are not part of `npm test` or CI. Each case builds the exact messages the agent loop sends (`evals/harness.ts` reuses `toQwenMessages`, `buildSystemPrompt` and the app's tools), calls `engineClient.generate`, and classifies the output as plain text or a tool call. Decoding is greedy, so a case is repeatable. `evals/summaryAfterResult.eval.ts` is the first: after a successful fetch the model should answer in text with the result count (vision.md: Grounded Result Summaries), and it records the loop where it repeats the call instead. A case marked `it.fails` documents behaviour that is known to fail; it turns red when the model starts passing, which is the cue to update it.
+Browser evals use the real on-device model and require WebGPU and cached weights. They are separate from `npm test` and CI. To run just the comparison baseline (not the prompt experiments), use `npm run eval -- --run evals/coverage.eval.ts evals/warmLoop.eval.ts`.
+
+- [`evals/coverage.eval.ts`](evals/coverage.eval.ts) runs five independent cold steps with scripted prior turns. It checks exact dataset routing, geocoding first, bounding-box pass-through, recovery that preserves both query filters, and reading the changed view. It reports actual pass/fail, including known model failures. It also reports prefill and decode time; each step aborts 20 s before the test timeout (`VITE_EVAL_TIMEOUT_MS`, default 360 s).
+- [`evals/warmLoop.eval.ts`](evals/warmLoop.eval.ts) runs the AI SDK loop with the app's model adapter and the production repeat-call guard, using local fixtures instead of live data or a map. It resets once, then records time to the first correct tool call, per-step cache reuse, whether the guard disabled tools, and whether the final text reports the fixture count.
+- [`evals/summaryAfterResult.eval.ts`](evals/summaryAfterResult.eval.ts) contains separate Qwen prompt experiments, including expected failures. `npm run eval` without a file filter includes those experiments too.
 
 1. Stop `dev:lan`. The eval server takes over port 5173 so the page has the same origin as `dev:lan`, which already has the secure-context flag and the cached model (see above). It uses the Vitest `preview` provider, so it opens no browser itself (`BROWSER=none`).
-2. Run `npm run eval` and copy the `Browser runner started at …` URL it prints. It includes a per-run `sessionId`.
-3. On the GPU machine, open that URL with the LAN hostname in place of `localhost`, for example `http://vini.local:5173/__vitest_test__/?sessionId=…`, and keep the tab visible; Chrome stops painting hidden tabs. Results show in the Vitest UI, in the terminal, in `evals/results/latest.json`, and as a plain log in `#eval-log` on that page.
+2. Start the desired eval command and copy the `Browser runner started at …` URL it prints. It includes a per-run `sessionId`.
+3. On the GPU machine, open that URL with the LAN hostname in place of `localhost`, for example `http://vini.local:5173/__vitest_test__/?sessionId=…`, and keep the tab visible; Chrome stops painting hidden tabs. Results show in the Vitest UI, in the terminal, in `evals/results/qwen-fp16.transformers-<version>.json`, and as a plain log in `#eval-log` on that page.
 
-Each case takes about a minute (a changed prefix means the KV cache is rebuilt), so expect a few minutes for the suite.
+**Weights bootstrap.** Every eval run starts by filling this browser's `transformers-cache` for the on-device model from the gitignored directory `evals/.weights/` (`evals/weights/seed.ts`, called from `evals/setup.ts`), so a fresh Chrome profile, a new devtools session or a cleared cache doesn't mean a multi-GB download. The eval dev server serves that directory read-only under `/__eval_weights__/`; the page streams each file straight into Cache Storage, skipping entries already cached at the right size. Files the directory lacks are reported and fall back to the normal download. Fill the directory once with `npm run eval:weights` (about 5.5 GB; resumable). `evals/weights/manifest.json` lists the exact cached URLs, sizes and which model needs each; the directory mirrors them as `<host>/<path>`.
+
+The evals use the app's cached Qwen FP16 weights (the bootstrap seeds them when they are missing). A trial of LFM3-1.7B as a replacement is summarized in the [LFM3 comparison](evals/LFM3-comparison.md); Qwen stays the default.
+
+`evals/summaryAfterResult.eval.ts` is a separate exploration of the repeated-call loop after a successful fetch (which system-prompt changes stop it, and the `forbidToolCalls` guard); it has no expectation of its own beyond the cases marked `knownFailing`.
+
+The pure parts (case generation, graders) have ordinary unit tests in `evals/*.test.ts` that run under `npm test` without a GPU; the graders are checked against every dataset exemplar, so they don't reject known-good queries.
 
 ## Adding a dataset
 

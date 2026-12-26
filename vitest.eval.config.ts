@@ -3,6 +3,7 @@ import { defineConfig, mergeConfig } from "vitest/config";
 import { preview } from "@vitest/browser-preview";
 import viteConfig from "./vite.config.ts";
 import { selectModel } from "./evals/lfm3/config.ts";
+import { evalWeights } from "./evals/weights/node.ts";
 
 const selection = selectModel(process.env.VITE_EVAL_MODEL);
 const { packages } = JSON.parse(readFileSync(new URL("./package-lock.json", import.meta.url), "utf8"));
@@ -17,6 +18,7 @@ const reportSuffix = process.env.EVAL_SMOKE === "1" ? ".smoke" : "";
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    plugins: [evalWeights()],
     server: { allowedHosts: process.env.DEV_ALLOWED_HOSTS?.split(",") ?? [".local"] },
     // The evals import the app's tools, which pull in the UI libraries; pre-bundle them so Vite does not reload the page mid-run.
     optimizeDeps: {

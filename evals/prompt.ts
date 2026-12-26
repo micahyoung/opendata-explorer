@@ -27,8 +27,8 @@ export interface FollowUp {
   user: string[];
 }
 
-/** The messages the engine receives for a conversation: the user's question, each completed tool call and its result, then an optional follow-up. */
-export function buildMessages(user: string, turns: Turn[] = [], followUp?: FollowUp): ChatMessage[] {
+/** Shared scenario, before applying a model's chat template. */
+export function buildPrompt(user: string, turns: Turn[] = [], followUp?: FollowUp): LanguageModelPrompt {
   const prompt: LanguageModelPrompt = [
     { role: "system", content: buildSystemPrompt() },
     { role: "user", content: [{ type: "text", text: user }] },
@@ -46,8 +46,13 @@ export function buildMessages(user: string, turns: Turn[] = [], followUp?: Follo
       { role: "user", content: followUp.user.map((text) => ({ type: "text" as const, text })) },
     );
   }
-  return toQwenMessages(prompt, functionTools, MAX_TOOL_RESULT_CHARS);
+  return prompt;
 }
+
+export const qwenMessages = (prompt: LanguageModelPrompt): ChatMessage[] => toQwenMessages(prompt, functionTools, MAX_TOOL_RESULT_CHARS);
+
+/** For the Qwen-only prompt experiments. */
+export const buildMessages = (...args: Parameters<typeof buildPrompt>) => qwenMessages(buildPrompt(...args));
 
 /** What a generation amounts to: a plain-text reply, a tool call, or nothing. */
 export function classify(raw: string): Outcome {

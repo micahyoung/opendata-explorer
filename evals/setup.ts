@@ -1,9 +1,13 @@
-import { beforeAll } from "vitest";
+import { afterAll, beforeAll } from "vitest";
 import { initLocalModel } from "../src/lib/ai/localModel/engineClient";
 import { useModelStatus } from "../src/lib/ai/localModel/modelStatus";
 
-/** Loads the cached model once per file. Evals never download it: do that from the app on this origin. */
+import { disposeSelectedLfm, loadSelectedLfm, selection } from "./model";
+
+// Qwen stays cache-only. Selecting LFM3 opts into its separate browser download and worker.
+afterAll(disposeSelectedLfm);
 beforeAll(async () => {
+  if (selection !== "qwen-fp16") return loadSelectedLfm();
   await initLocalModel();
   await new Promise<void>((resolve, reject) => {
     const check = () => {

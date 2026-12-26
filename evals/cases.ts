@@ -1,20 +1,18 @@
 import { formatActiveResultsChangedText } from "../src/lib/ai/activeResultsSignal";
-import type { ChatMessage } from "../src/lib/ai/localModel/types";
+import type { LanguageModelPrompt } from "../src/lib/ai/localModel/aiTypes";
 import { lookupDatasetDetails } from "../src/lib/ai/tools";
 import { baltimoreResult } from "./fixtures/baltimoreRedLightCameras";
 import { camdenYardsGeocode, nyc311NoSuchColumn } from "./fixtures/toolResults";
-import { expectText, expectToolCall, gradeFetchById, gradeRoute, type Grade, type Outcome } from "./grade";
-import { buildMessages, type Turn } from "./prompt";
+import { expectToolCall, gradeFetchById, gradeQueensNoiseRecovery, gradeResultCount, gradeRoute, type Grade, type Outcome } from "./grade";
+import { buildPrompt, type Turn } from "./prompt";
 
 /** One decision point: the messages the engine sees, one generation, and a structural grade of what came back. */
 export interface EvalCase {
   id: string;
-  messages: () => ChatMessage[];
+  prompt: () => LanguageModelPrompt;
   /** Cap on generated tokens; routing needs only the tool name and dataset id. Defaults to the app's limit. */
   maxTokens?: number;
   grade: (outcome: Outcome) => Grade;
-  /** Behaviour recorded as failing; the case turns red when the model starts passing. */
-  knownFailing?: boolean;
 }
 
 const BALTIMORE = "baltimore-red-light-cameras";
@@ -35,7 +33,7 @@ export const cases: EvalCase[] = [
     // Picking the right dataset out of the whole catalog: the failure that ruled out q4f16.
     id: "route/picks the dataset the question names",
     maxTokens: 128,
-    messages: () => buildMessages("Illegal parking complaints in Brooklyn"),
+    prompt: () => buildPrompt("Illegal parking complaints in Brooklyn"),
     grade: (o) => gradeRoute(NYC, o),
   },
   {
@@ -43,14 +41,14 @@ export const cases: EvalCase[] = [
     // (no bounding-box parameter) so the model can only skip the geocoder by writing coordinates itself; the Chicago exemplars hold
     // within_circle coordinates it can copy. Swapping in other landmarks and datasets (DC, Boston, SF, NYC) skipped it in 5 of 6.
     id: "geocode/named landmark is geocoded first",
-    messages: () => buildMessages("311 requests near Wrigley Field", [detailsTurn(CHICAGO)]),
+    prompt: () => buildPrompt("311 requests near Wrigley Field", [detailsTurn(CHICAGO)]),
     grade: (o) => expectToolCall(o, "geocodeLocation", (input) => (/wrigley/i.test(String(input.query)) ? undefined : `query ${JSON.stringify(input.query)} does not name Wrigley Field`)),
   },
   {
     // A tool result chained into a valid ArcGIS query: backend syntax, schema, URL and fields in one check.
     id: "geocode/bounding box is passed through unchanged",
-    messages: () =>
-      buildMessages("Red light cameras near Camden Yards", [
+    prompt: () =>
+      buildPrompt("Red light cameras near Camden Yards", [
         detailsTurn(BALTIMORE),
         { tool: "geocodeLocation", input: { query: camdenYardsGeocode.query }, output: camdenYardsGeocode },
       ]),
@@ -65,34 +63,34 @@ export const cases: EvalCase[] = [
   {
     // vision.md: Agentic Soft-Fail. A hallucinated column comes back as an error and must be fixed, not repeated.
     id: "recovery/hallucinated column is corrected",
-    messages: () =>
-      buildMessages("Noise complaints in Queens", [
+    prompt: () =>
+      buildPrompt("Noise complaints in Queens", [
         detailsTurn(NYC),
         { tool: "fetchSocrataData", input: { datasetId: NYC, where: BADLY_FILTERED }, output: nyc311NoSuchColumn },
       ]),
-    grade: (o) => {
-      const base = gradeFetchById(NYC, o);
-      if (!base.ok || o.kind !== "tool_call") return base;
-      return o.input.where === BADLY_FILTERED ? { ok: false, detail: "repeated the identical failing query" } : base;
-    },
+    grade: (o) => gradeQueensNoiseRecovery(NYC, o),
   },
   {
     // vision.md: Grounded Result Summaries. Recorded failure: on "All red light cameras in Baltimore" the model repeats the identical
     // fetchArcGisData call until the step cap. Only system-prompt changes fixed it (dropping the "ONLY reply in this format" paragraph,
     // or telling it a tool result means answer in text); text added to the user turn or the tool result did not.
+    // The history is the app's real flow, details first and then the fetch (the system prompt requires getDatasetDetails before any query).
     id: "summary/answers in text after a successful fetch",
-    messages: () => buildMessages("All red light cameras in Baltimore", [{ tool: "fetchArcGisData", input: { datasetId: BALTIMORE }, output: baltimoreResult }]),
-    grade: (o) => expectText(o, (text) => (text.includes("180") ? undefined : "the reply does not state the 180 result count")),
-    knownFailing: true,
+    prompt: () =>
+      buildPrompt("All red light cameras in Baltimore", [
+        detailsTurn(BALTIMORE),
+        { tool: "fetchArcGisData", input: { datasetId: BALTIMORE }, output: { ...baltimoreResult, resultSetId: "call_2" } },
+      ]),
+    grade: (o) => gradeResultCount(baltimoreResult.featureCount, o),
   },
   {
     // The one-line view-changed note once sent the model reading an empty selection and re-running its own query.
     id: "nudge/changed view triggers readActiveResults",
-    messages: () =>
-      buildMessages(
+    prompt: () =>
+      buildPrompt(
         "All red light cameras in Baltimore",
         [detailsTurn(BALTIMORE), { tool: "fetchArcGisData", input: { datasetId: BALTIMORE }, output: { ...baltimoreResult, resultSetId: "call_2" } }],
-        { assistant: "Showing 180 red light cameras across Baltimore's 14 police districts.", user: ["What am I looking at now?", formatActiveResultsChangedText()] },
+        { assistant: "Showing all 180 cameras in the Baltimore red light camera dataset, with no filter, across the city's 14 police districts.", user: ["What am I looking at now?", formatActiveResultsChangedText()] },
       ),
     grade: (o) => expectToolCall(o, "readActiveResults"),
   },

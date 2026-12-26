@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { datasets, type DatasetDefinition } from "../src/config/datasets";
-import { FETCH_TOOL, expectText, expectToolCall, gradeFetch, gradeRoute, unknownFieldsInClause, type Outcome } from "./grade";
+import { FETCH_TOOL, expectText, expectToolCall, gradeFetch, gradeQueensNoiseRecovery, gradeResultCount, gradeRoute, unknownFieldsInClause, type Outcome } from "./grade";
 
 function exemplarInput(dataset: DatasetDefinition, n: number): Record<string, unknown> {
   const exemplar = dataset.exemplars[n];
@@ -57,8 +57,10 @@ describe("unknownFieldsInClause", () => {
 });
 
 describe("gradeRoute", () => {
-  it("accepts a getDatasetDetails call that includes the dataset", () => {
-    expect(gradeRoute("a", call("getDatasetDetails", { datasetIds: ["b", "a"] })).ok).toBe(true);
+  it("accepts exactly the expected dataset, rejecting the extra NYC public schools result seen in the browser", () => {
+    const id = "nyc-311-service-requests";
+    expect(gradeRoute(id, call("getDatasetDetails", { datasetIds: [id] })).ok).toBe(true);
+    expect(gradeRoute(id, call("getDatasetDetails", { datasetIds: [id, "nyc-public-schools"] })).ok).toBe(false);
   });
 
   it("rejects other datasets, other tools and a non-array", () => {
@@ -66,6 +68,26 @@ describe("gradeRoute", () => {
     expect(gradeRoute("a", call("fetchSocrataData", { datasetId: "a" })).ok).toBe(false);
     expect(gradeRoute("a", call("getDatasetDetails", { datasetIds: "a" })).ok).toBe(false);
   });
+});
+
+describe("Queens noise recovery", () => {
+  const id = "nyc-311-service-requests";
+  const grade = (where?: string) => gradeQueensNoiseRecovery(id, call("fetchSocrataData", { datasetId: id, where }));
+
+  it("accepts the corrected query with both filters", () => {
+    expect(grade("complaint_type like '%Noise%' AND borough = 'QUEENS'").ok).toBe(true);
+    expect(grade("borough = 'QUEENS' AND complaint_type = 'Noise - Residential'").ok).toBe(true);
+  });
+
+  it.each([undefined, "borough = 'QUEENS'", "complaint_type LIKE '%Noise%'", "complaint = 'Noise' AND borough = 'QUEENS'", "complaint_type LIKE '%Noise%' OR borough = 'QUEENS'", "complaint_type LIKE '%Noise%' AND borough = 'BROOKLYN'"])("rejects lost intent: %s", (where) => {
+    expect(grade(where).ok).toBe(false);
+  });
+});
+
+it("checks the result count as a whole number, not a substring", () => {
+  expect(gradeResultCount(180, { kind: "text", text: "Mapped 180 cameras." }).ok).toBe(true);
+  expect(gradeResultCount(180, { kind: "text", text: "Mapped 1,180 cameras." }).ok).toBe(false);
+  expect(gradeResultCount(180, call("fetchArcGisData", {})).ok).toBe(false);
 });
 
 describe("expectToolCall / expectText", () => {

@@ -36,11 +36,11 @@ export function expectText(o: Outcome, check?: (text: string) => string | undefi
 
 /** Routing: asking for the details of the dataset that answers the question. */
 export function gradeRoute(datasetId: string, o: Outcome): Grade {
-  return expectToolCall(o, "getDatasetDetails", (input) => {
-    const ids = input.datasetIds;
-    if (!Array.isArray(ids)) return `datasetIds is not an array: ${JSON.stringify(ids)}`;
-    return ids.includes(datasetId) ? undefined : `datasetIds ${JSON.stringify(ids)} does not include ${datasetId}`;
-  });
+  return expectToolCall(o, "getDatasetDetails", ({ datasetIds }) =>
+    Array.isArray(datasetIds) && datasetIds.length === 1 && datasetIds[0] === datasetId
+      ? undefined
+      : `expected only ${datasetId}, got ${JSON.stringify(datasetIds)}`,
+  );
 }
 
 const NOT_FIELDS = new Set(["and", "or", "not", "null", "is", "in", "like", "between", "true", "false", "case", "when", "then", "else", "end", "asc", "desc"]);
@@ -109,6 +109,26 @@ export function gradeFetch(dataset: DatasetDefinition, o: Outcome): Grade {
   const bad = unknownFields(dataset, input);
   if (bad.length) return fail(`fields not in ${dataset.id}: ${bad.join(", ")}`);
   return pass(`${toolName}(${JSON.stringify(input)})`);
+}
+
+/** Grade this fixture's two required filters, not arbitrary equivalent SoQL. */
+export function gradeQueensNoiseRecovery(datasetId: string, o: Outcome): Grade {
+  const grade = gradeFetchById(datasetId, o);
+  if (!grade.ok || o.kind !== "tool_call") return grade;
+  const where = typeof o.input.where === "string" ? o.input.where : "";
+  const terms = where.trim().split(/\s+AND\s+/i).map((term) => term.replace(/^\s*\(+|\)+\s*$/g, "").trim());
+  const borough = /^borough\s*=\s*'QUEENS'$/i;
+  const noise = /^complaint_type\s*(?:LIKE\s+'(?:%Noise%|Noise%)'|=\s*'Noise(?: - Residential)?')$/i;
+  return terms.length === 2 && terms.some((t) => borough.test(t)) && terms.some((t) => noise.test(t))
+    ? grade
+    : fail(`expected noise and Queens filters joined by AND, got ${JSON.stringify(where)}`);
+}
+
+export function gradeResultCount(count: number, o: Outcome): Grade {
+  return expectText(o, (text) => {
+    const numbers = text.match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? [];
+    return numbers.some((n) => Number(n.replaceAll(",", "")) === count) ? undefined : `the reply does not state the ${count} result count`;
+  });
 }
 
 /** Convenience for graders that know only a dataset id. */

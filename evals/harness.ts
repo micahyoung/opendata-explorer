@@ -15,7 +15,7 @@ export interface StepResult extends Pick<GenerateResult, "raw" | "promptTokens" 
 
 /** Must match `testTimeout` in vitest.eval.config.ts (VITE_EVAL_TIMEOUT_MS overrides both). A step aborts earlier, so the engine is free for the next case. */
 const TEST_TIMEOUT_MS = Number(import.meta.env.VITE_EVAL_TIMEOUT_MS ?? 360_000);
-const STEP_TIMEOUT_MS = TEST_TIMEOUT_MS - 20_000;
+export const STEP_TIMEOUT_MS = TEST_TIMEOUT_MS - 20_000;
 
 /**
  * One engine step, as the agent loop makes it, but always a cold start. The engine keeps a KV cache and its own earlier outputs

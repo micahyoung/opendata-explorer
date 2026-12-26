@@ -3,12 +3,13 @@ import { getDatasetDetailsTool, lookupDatasetDetails } from "../src/lib/ai/tools
 import { cases } from "./cases";
 
 describe("eval cases", () => {
-  it("has unique ids and builds a system-first, user-last conversation", () => {
+  it("has unique ids and builds a system-first conversation beginning with a user question", () => {
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     for (const c of cases) {
-      const messages = c.messages();
+      const messages = c.prompt();
       expect(messages[0].role, c.id).toBe("system");
-      expect(messages.at(-1)!.role, c.id).toBe("user");
+      expect(messages[1].role, c.id).toBe("user");
+      expect(["user", "tool"], c.id).toContain(messages.at(-1)?.role);
     }
   });
 });

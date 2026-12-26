@@ -1,4 +1,4 @@
-import { progressOf, type GenerateRequest, type GenerateResult, type LocalEngine } from "../src/lib/ai/localModel/types";
+import { progressOf, type GenerateResult } from "../src/lib/ai/localModel/types";
 
 /**
  * Runs one engine step and aborts it after `timeoutMs`. The abort reaches the worker, which stops generating and resets, and the
@@ -6,7 +6,9 @@ import { progressOf, type GenerateRequest, type GenerateResult, type LocalEngine
  * busy and every following case fails with "The model is already generating." The error carries the engine's progress as JSON
  * (phase, timings, token count, the full partial output) when the engine reports it.
  */
-export async function generateWithTimeout(engine: LocalEngine, req: GenerateRequest, timeoutMs: number): Promise<GenerateResult> {
+export async function generateWithTimeout<Request>(
+  engine: { generate(req: Request, signal?: AbortSignal): Promise<GenerateResult> }, req: Request, timeoutMs: number, parentSignal?: AbortSignal,
+): Promise<GenerateResult> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -14,7 +16,7 @@ export async function generateWithTimeout(engine: LocalEngine, req: GenerateRequ
     controller.abort();
   }, timeoutMs);
   try {
-    return await engine.generate(req, controller.signal);
+    return await engine.generate(req, parentSignal ? AbortSignal.any([controller.signal, parentSignal]) : controller.signal);
   } catch (e) {
     if (timedOut) {
       const progress = progressOf(e);

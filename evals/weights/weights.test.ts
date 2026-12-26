@@ -11,7 +11,11 @@ describe("manifest", () => {
 
   it("selects only the files a model loads", () => {
     const urls = (m: Parameters<typeof entriesFor>[1]) => entriesFor(manifest, m).map((e) => e.url);
-    expect(urls("qwen-fp16").every((u) => u.includes("Qwen3.5") || u.includes("cdn.jsdelivr.net"))).toBe(true);
+    const fromQwenRepoOrCdn = (u: string) => {
+      const { host, pathname } = new URL(u);
+      return (host === "huggingface.co" && pathname.startsWith("/onnx-community/Qwen3.5-2B-ONNX-OPT/")) || host === "cdn.jsdelivr.net";
+    };
+    expect(urls("qwen-fp16").every(fromQwenRepoOrCdn)).toBe(true);
     expect(urls("qwen-fp16").some((u) => u.endsWith("tokenizer.json"))).toBe(true);
     expect(urls("qwen-fp16").some((u) => u.endsWith(".wasm"))).toBe(true);
   });
